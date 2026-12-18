@@ -1,6 +1,7 @@
 # Starlight Card Array 星辉牌阵
 
 [![make.fun](https://img.shields.io/badge/make.fun-bounty-ff69b4)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000) [![make.fun rank](https://make.fun/badge/best-card-game-20261218-0000/guomisu/starlight-card-array/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000) [![make.fun reward](https://make.fun/badge/best-card-game-20261218-0000/guomisu/starlight-card-array/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
 ## 玩法简介
 
