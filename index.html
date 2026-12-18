@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星辉牌阵 · 原创纸牌游戏</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#2b4a7f 0%,#16294d 45%,#0a1428 100%);
+    color:#eef3ff;overflow-x:hidden;user-select:none}
+  .stars{position:fixed;inset:0;pointer-events:none;opacity:.7}
+  .wrap{max-width:880px;margin:0 auto;padding:18px 14px 30px;position:relative}
+  header{text-align:center;margin-bottom:10px}
+  h1{font-size:34px;letter-spacing:6px;background:linear-gradient(90deg,#ffe9a8,#ffb35c,#ffe9a8);
+     -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+  .sub{color:#a9bde0;font-size:13px;margin-top:4px;letter-spacing:2px}
+  .hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;
+    padding:8px 16px;text-align:center;min-width:96px;backdrop-filter:blur(4px)}
+  .stat b{display:block;font-size:22px;color:#ffe9a8}
+  .stat span{font-size:12px;color:#a9bde0;letter-spacing:2px}
+  .combo{color:#ff9d5c!important}
+  .goal{text-align:center;color:#cfe0ff;font-size:14px;margin-bottom:12px}
+  .goal b{color:#ffe9a8}
+  #board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:640px;margin:0 auto}
+  .slot{aspect-ratio:5/7;border-radius:12px}
+  .slot.empty{border:2px dashed rgba(255,255,255,.14)}
+  .card{width:100%;height:100%;background:linear-gradient(160deg,#ffffff,#e8edf7);border-radius:12px;
+    box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08);
+    position:relative;cursor:pointer;transition:transform .15s,box-shadow .15s;animation:deal .35s both}
+  @keyframes deal{from{opacity:0;transform:translateY(-14px) rotate(-3deg)}to{opacity:1;transform:none}}
+  .card:hover{transform:translateY(-5px);box-shadow:0 12px 22px rgba(0,0,0,.5)}
+  .card.red{color:#d63a4e}.card.black{color:#22304d}
+  .card .rank{position:absolute;top:6px;left:9px;font-size:22px;font-weight:800;line-height:1}
+  .card .suit{position:absolute;top:30px;left:10px;font-size:16px}
+  .card .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;opacity:.9}
+  .card .rank2{position:absolute;bottom:6px;right:9px;font-size:22px;font-weight:800;transform:rotate(180deg);line-height:1}
+  .card.hint{box-shadow:0 0 0 3px #ffd166,0 0 22px #ffd166;transform:translateY(-5px)}
+  .card.bad{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .card.gone{animation:pop .3s both}
+  @keyframes pop{to{opacity:0;transform:scale(1.25) translateY(-18px)}}
+  .dock{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:22px}
+  .pile{text-align:center}
+  .pile .label{font-size:12px;color:#a9bde0;letter-spacing:2px;margin-top:6px}
+  .deck{width:92px;aspect-ratio:5/7;border-radius:12px;cursor:pointer;position:relative;
+    background:repeating-linear-gradient(45deg,#31579c 0 8px,#274a86 8px 16px);
+    border:3px solid #dbe7ff;box-shadow:0 6px 16px rgba(0,0,0,.45);transition:transform .15s;
+    display:flex;align-items:center;justify-content:center;font-size:34px;color:#ffe9a8}
+  .deck:hover{transform:translateY(-4px)}
+  .deck.out{opacity:.35;cursor:default;background:rgba(255,255,255,.06)}
+  .hand{width:92px;aspect-ratio:5/7}
+  .hand .card{cursor:default}
+  .hand .card:hover{transform:none}
+  .arrow{font-size:26px;color:#ffd166;animation:nudge 1.2s infinite}
+  @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+  .btns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  button{font:inherit;font-size:15px;padding:10px 26px;border-radius:999px;border:1px solid rgba(255,255,255,.3);
+    background:rgba(255,255,255,.1);color:#eef3ff;cursor:pointer;transition:.15s;letter-spacing:2px}
+  button:hover{background:rgba(255,255,255,.22)}
+  button.primary{background:linear-gradient(90deg,#ffb35c,#ff8a5c);color:#3a1c00;border:none;font-weight:700}
+  .rules{max-width:640px;margin:22px auto 0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    border-radius:14px;padding:14px 18px;font-size:14px;line-height:1.9;color:#cfe0ff}
+  .rules b{color:#ffe9a8}
+  #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:30px;font-weight:800;
+    color:#ffd166;text-shadow:0 3px 14px rgba(0,0,0,.6);pointer-events:none;opacity:0;z-index:9;text-align:center}
+  #toast.show{animation:toast 1.1s both}
+  @keyframes toast{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}
+    75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+  #overlay{position:fixed;inset:0;background:rgba(5,10,24,.78);display:none;align-items:center;justify-content:center;z-index:10}
+  #overlay.show{display:flex}
+  .panel{background:linear-gradient(165deg,#1d3560,#101f3d);border:1px solid rgba(255,255,255,.2);border-radius:20px;
+    padding:36px 44px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:deal .4s both}
+  .panel h2{font-size:32px;margin-bottom:10px;color:#ffe9a8;letter-spacing:4px}
+  .panel p{color:#cfe0ff;line-height:1.9;margin-bottom:20px}
+  @media(max-width:560px){h1{font-size:26px}.card .big{font-size:34px}.card .rank,.card .rank2{font-size:16px}
+    .deck,.hand{width:72px}.stat{min-width:76px;padding:6px 10px}.stat b{font-size:18px}}
+</style>
+</head>
+<body>
+<canvas class="stars" id="stars"></canvas>
+<div class="wrap">
+  <header>
+    <h1>✦ 星辉牌阵 ✦</h1>
+    <div class="sub">原创纸牌 · 连击消除 · 闯关挑战</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="level">1</b><span>关卡</span></div>
+    <div class="stat"><b id="score">0</b><span>得分</span></div>
+    <div class="stat"><b id="combo" class="combo">×0</b><span>连击</span></div>
+    <div class="stat"><b id="left">20</b><span>剩余牌</span></div>
+    <div class="stat"><b id="best">0</b><span>最高分</span></div>
+  </div>
+  <div class="goal" id="goal"></div>
+
+  <div id="board"></div>
+
+  <div class="dock">
+    <div class="pile">
+      <div class="deck" id="deck" title="点击抽牌">✦</div>
+      <div class="label">牌堆 <span id="stockN"></span></div>
+    </div>
+    <div class="arrow">➜</div>
+    <div class="pile">
+      <div class="hand" id="hand"></div>
+      <div class="label">当前牌</div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button id="hintBtn">💡 提示</button>
+    <button id="shuffleBtn">🔀 洗牌（1次）</button>
+    <button class="primary" id="restartBtn">↻ 重新开始</button>
+  </div>
+
+  <div class="rules">
+    <b>玩法：</b>点击牌阵中与「当前牌」点数<b>相差 1</b> 的牌即可收走它（A 与 K 也算相邻），
+    收走的牌成为新的当前牌。连续收牌形成<b>连击</b>，连击越高得分倍率越高（每张 100×连击数）。
+    没牌可收时点牌堆抽一张新牌，但连击会清零。<b>清空整个牌阵过关</b>，关卡越高牌堆越薄；
+    牌堆抽完且无牌可收则失败。每关有一次免费洗牌，善用提示找连击路线！
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="overlay"><div class="panel">
+  <h2 id="ovTitle"></h2><p id="ovText"></p>
+  <button class="primary" id="ovBtn"></button>
+</div></div>
+
+<script>
+"use strict";
+const SUITS=[{s:"♠",red:false},{s:"♥",red:true},{s:"♦",red:true},{s:"♣",red:false}];
+const RANKS=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const $=id=>document.getElementById(id);
+let board=[],stock=[],hand=null,score=0,combo=0,level=1,shuffles=1,over=false;
+let best=+(localStorage.getItem("xinghui-best")||0);
+
+function makeDeck(){
+  const d=[];
+  for(const su of SUITS)for(let r=1;r<=13;r++)d.push({rank:r,suit:su.s,red:su.red});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+  return d;
+}
+function adjacent(a,b){const d=Math.abs(a-b);return d===1||d===12;}
+function cardHTML(c){
+  return `<div class="rank">${RANKS[c.rank-1]}</div><div class="suit">${c.suit}</div>`+
+         `<div class="big">${c.suit}</div><div class="rank2">${RANKS[c.rank-1]}</div>`;
+}
+function toast(t){const el=$("toast");el.textContent=t;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");}
+
+function newGame(lv,keepScore){
+  level=lv; if(!keepScore)score=0;
+  combo=0; shuffles=1; over=false;
+  const deck=makeDeck();
+  board=deck.slice(0,20);
+  const stockSize=Math.max(10,24-(level-1)*3); // 关卡越高牌堆越薄
+  stock=deck.slice(20,20+stockSize);
+  hand=stock.pop();
+  $("overlay").classList.remove("show");
+  render();
+}
+function movesExist(){return board.some(c=>c&&adjacent(c.rank,hand.rank));}
+function leftCount(){return board.filter(Boolean).length;}
+
+function render(){
+  $("level").textContent=level;
+  $("score").textContent=score;
+  $("combo").textContent="×"+combo;
+  $("left").textContent=leftCount();
+  $("best").textContent=best;
+  $("stockN").textContent="("+stock.length+")";
+  $("goal").innerHTML=`第 <b>${level}</b> 关目标：清空牌阵（牌堆 ${stock.length+1} 张可用）`+
+    (combo>=3?`　🔥 <b>${combo} 连击</b>，别断！`:"");
+  $("shuffleBtn").textContent=`🔀 洗牌（${shuffles}次）`;
+  const b=$("board");b.innerHTML="";
+  board.forEach((c,i)=>{
+    const slot=document.createElement("div");
+    slot.className="slot"+(c?"":" empty");
+    if(c){
+      const el=document.createElement("div");
+      el.className="card "+(c.red?"red":"black");
+      el.style.animationDelay=(i*0.02)+"s";
+      el.innerHTML=cardHTML(c);
+      el.onclick=()=>play(i,el);
+      slot.appendChild(el);
+    }
+    b.appendChild(slot);
+  });
+  const h=$("hand");h.innerHTML="";
+  const hc=document.createElement("div");
+  hc.className="card "+(hand.red?"red":"black");hc.innerHTML=cardHTML(hand);
+  h.appendChild(hc);
+  $("deck").classList.toggle("out",stock.length===0);
+}
+
+function play(i,el){
+  if(over)return;
+  const c=board[i];
+  if(!adjacent(c.rank,hand.rank)){
+    el.classList.remove("bad");void el.offsetWidth;el.classList.add("bad");
+    toast("点数要相差 1 哦");
+    return;
+  }
+  combo++;
+  const gain=100*combo+(combo>=5?200:0);
+  score+=gain;
+  hand=c;board[i]=null;
+  el.classList.add("gone");
+  if(combo>=3)toast(combo+" 连击！+"+gain);
+  setTimeout(()=>{render();checkEnd();},180);
+}
+function draw(){
+  if(over||stock.length===0)return;
+  hand=stock.pop();combo=0;render();checkEnd();
+}
+function checkEnd(){
+  if(leftCount()===0){
+    over=true;
+    const bonus=500+stock.length*50;score+=bonus;
+    if(score>best){best=score;localStorage.setItem("xinghui-best",best);}
+    render();
+    showOverlay("🎉 过关啦！",
+      `第 ${level} 关清空！过关奖励 +${bonus} 分<br>当前总分 <b>${score}</b>，最高分 ${best}<br>下一关牌堆更薄，挑战继续！`,
+      "进入第 "+(level+1)+" 关",()=>newGame(level+1,true));
+  }else if(stock.length===0&&!movesExist()){
+    over=true;
+    if(score>best){best=score;localStorage.setItem("xinghui-best",best);}
+    render();
+    showOverlay("💫 牌阵未破",
+      `还剩 ${leftCount()} 张牌无路可走。<br>本局得分 <b>${score}</b>，到达第 ${level} 关，最高分 ${best}`,
+      "再来一局",()=>newGame(1,false));
+  }
+}
+function showOverlay(title,html,btn,fn){
+  $("ovTitle").textContent=title;$("ovText").innerHTML=html;
+  const b=$("ovBtn");b.textContent=btn;b.onclick=fn;
+  $("overlay").classList.add("show");
+}
+$("deck").onclick=draw;
+$("restartBtn").onclick=()=>newGame(1,false);
+$("hintBtn").onclick=()=>{
+  if(over)return;
+  const idxs=board.map((c,i)=>c&&adjacent(c.rank,hand.rank)?i:-1).filter(i=>i>=0);
+  if(!idxs.length){toast(stock.length?"无牌可收，抽一张吧":"无路可走了");return;}
+  const slots=$("board").children;
+  idxs.forEach(i=>slots[i].firstChild&&slots[i].firstChild.classList.add("hint"));
+  setTimeout(()=>idxs.forEach(i=>slots[i].firstChild&&slots[i].firstChild.classList.remove("hint")),1400);
+};
+$("shuffleBtn").onclick=()=>{
+  if(over||shuffles<=0){toast("洗牌次数用完了");return;}
+  shuffles--;
+  const cards=board.filter(Boolean);
+  for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
+  let k=0;board=board.map(c=>c?cards[k++]:null);
+  toast("牌阵已洗牌");render();
+};
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"){e.preventDefault();draw();}
+  if(e.key==="h"||e.key==="H")$("hintBtn").click();
+});
+
+// 星空背景
+(function(){
+  const cv=$("stars"),ctx=cv.getContext("2d");let stars=[];
+  function resize(){cv.width=innerWidth;cv.height=innerHeight;
+    stars=Array.from({length:140},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,
+      r:Math.random()*1.4+.3,p:Math.random()*6.28}));}
+  resize();addEventListener("resize",resize);
+  (function loop(t){ctx.clearRect(0,0,cv.width,cv.height);
+    for(const s of stars){ctx.globalAlpha=.35+.55*Math.abs(Math.sin(t/900+s.p));
+      ctx.fillStyle="#cfe0ff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill();}
+    requestAnimationFrame(loop);})(0);
+})();
+
+newGame(1,false);
+</script>
+</body>
+</html>
